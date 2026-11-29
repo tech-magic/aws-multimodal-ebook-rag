@@ -1,0 +1,17 @@
+[project]
+enable_telemetry = false
+session_timeout = 3600
+
+[features]
+edit_message = true
+auto_tag_thread = true
+
+[features.spontaneous_file_upload]
+enabled = true
+accept = { "application/pdf" = [".pdf"] }
+max_files = 5
+max_size_mb = 250
+
+[UI]
+name = "Bookstore Multimodal Ebook Assistant"
+default_collapse_content = true

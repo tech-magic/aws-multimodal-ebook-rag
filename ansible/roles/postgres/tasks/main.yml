@@ -1,0 +1,36 @@
+---
+- name: Create PostgreSQL build directory
+  file:
+    path: /opt/bookstore-postgres
+    state: directory
+
+- name: Copy PostgreSQL Dockerfile and init SQL
+  copy:
+    src: "{{ item.src }}"
+    dest: "/opt/bookstore-postgres/{{ item.dest }}"
+  loop:
+    - { src: "../docker/postgres/Dockerfile", dest: "Dockerfile" }
+    - { src: "../sql/01_init_db.sql", dest: "01_init_db.sql" }
+
+- name: Build custom PostgreSQL 16 + pgvector + Apache AGE image
+  community.docker.docker_image:
+    name: bookstore-postgres:16
+    build:
+      path: /opt/bookstore-postgres
+    source: build
+
+- name: Run PostgreSQL container
+  community.docker.docker_container:
+    name: bookstore-postgres
+    image: bookstore-postgres:16
+    state: started
+    restart_policy: always
+    ports:
+      - "5432:5432"
+    env:
+      POSTGRES_USER: bookstore
+      POSTGRES_PASSWORD: "{{ db_password }}"
+      POSTGRES_DB: bookstore_rag
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - /opt/bookstore-postgres/01_init_db.sql:/docker-entrypoint-initdb.d/01_init_db.sql:ro

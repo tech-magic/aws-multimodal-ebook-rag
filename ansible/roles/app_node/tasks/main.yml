@@ -1,0 +1,44 @@
+---
+- name: Sync project files to node
+  synchronize:
+    src: "../"
+    dest: "/opt/bookstore-rag/"
+    rsync_opts:
+      - "--exclude=terraform"
+      - "--exclude=.git"
+
+- name: Render service .env file
+  template:
+    src: "../services/{{ service_name }}/.env.example"
+    dest: "/opt/bookstore-rag/services/{{ service_name }}/.env"
+    force: yes
+
+- name: Update .env hosts and passwords dynamically
+  replace:
+    path: "/opt/bookstore-rag/services/{{ service_name }}/.env"
+    regexp: "{{ item.regexp }}"
+    replace: "{{ item.replace }}"
+  loop:
+    - { regexp: "10\\.40\\.11\\.10", replace: "{{ postgres_host }}" }
+    - { regexp: "10\\.40\\.10\\.20", replace: "{{ lightrag_host }}" }
+    - { regexp: "10\\.40\\.10\\.21", replace: "{{ pixelrag_host }}" }
+    - { regexp: "CHANGE_ME", replace: "{{ db_password }}" }
+
+- name: Build Docker image for {{ service_name }}
+  community.docker.docker_image:
+    name: "bookstore-{{ service_name }}:latest"
+    build:
+      path: "/opt/bookstore-rag"
+      dockerfile: "docker/{{ service_name }}/Dockerfile"
+    source: build
+
+- name: Run {{ service_name }} container
+  community.docker.docker_container:
+    name: "bookstore-{{ service_name }}"
+    image: "bookstore-{{ service_name }}:latest"
+    state: started
+    restart_policy: always
+    network_mode: host
+    env_file: "/opt/bookstore-rag/services/{{ service_name }}/.env"
+    volumes:
+      - /mnt/efs:/mnt/efs

@@ -1,0 +1,36 @@
+---
+- name: Configure base OS, Docker, and EFS on all nodes
+  hosts: all
+  become: yes
+  roles:
+    - common
+
+- name: Deploy PostgreSQL + pgvector + Apache AGE
+  hosts: postgres
+  become: yes
+  roles:
+    - postgres
+
+- name: Deploy LightRAG Server
+  hosts: lightrag
+  become: yes
+  vars:
+    service_name: lightrag
+  roles:
+    - app_node
+
+- name: Deploy PixelRAG Server
+  hosts: pixelrag
+  become: yes
+  vars:
+    service_name: pixelrag
+  roles:
+    - app_node
+
+- name: Deploy Chainlit Web UI
+  hosts: chainlit
+  become: yes
+  vars:
+    service_name: chainlit
+  roles:
+    - app_node

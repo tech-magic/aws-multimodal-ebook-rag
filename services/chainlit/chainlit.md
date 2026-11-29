@@ -1,0 +1,2 @@
+# Bookstore Multimodal Ebook Assistant
+Select **All Indexed Ebooks** or pick specific titles in **Chat Settings** (gear icon), then ask questions. Answers include page-level references and rendered page screenshots directly from your indexed library.

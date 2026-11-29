@@ -1,0 +1,40 @@
+---
+- name: Install Docker and NFS/EFS utilities
+  apt:
+    name:
+      - docker.io
+      - docker-compose-v2
+      - nfs-common
+      - python3-pip
+    state: present
+    update_cache: yes
+
+- name: Ensure Docker service is running
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Create EFS mount directory
+  file:
+    path: /mnt/efs
+    state: directory
+    mode: "0777"
+
+- name: Mount Amazon EFS persistently
+  mount:
+    path: /mnt/efs
+    src: "{{ efs_id }}.efs.us-east-1.amazonaws.com:/"
+    fstype: nfs4
+    opts: nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport,_netdev
+    state: mounted
+
+- name: Create shared EFS subdirectories
+  file:
+    path: "/mnt/efs/{{ item }}"
+    state: directory
+    mode: "0777"
+  loop:
+    - books
+    - screenshots
+    - indexes
